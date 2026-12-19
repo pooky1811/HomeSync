@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeSync — Couple's Household Hub</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#f4f7f4',
+              100: '#e3ebe3',
+              200: '#c7d8c8',
+              300: '#9fbd9f',
+              400: '#749c76',
+              500: '#537f56',
+              600: '#406543',
+              700: '#355137',
+              800: '#2c422e',
+              900: '#253727',
+            },
+            sand: {
+              50: '#faf9f6',
+              100: '#f3f1eb',
+              200: '#e6e2d6',
+              300: '#d5cebc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbar & touch optimizations */
+    body {
+      background-color: #faf9f6;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- Household Room Sync Modal -->
+  <div id="sync-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-sand-200 animate-fade-slide">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-900">Household Sync Room</h3>
+            <p class="text-xs text-slate-500">Share this code with your husband to sync live</p>
+          </div>
+        </div>
+        <button id="close-sync-modal" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 bg-sand-50 rounded-xl border border-sand-200">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Current Household Code</label>
+          <div class="flex items-center gap-2">
+            <input id="current-room-display" type="text" readonly class="w-full bg-white px-3 py-2 rounded-lg border border-sand-200 font-mono text-sm font-semibold text-sage-800 select-all" />
+            <button id="copy-room-btn" class="px-3.5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-lg flex items-center gap-1.5 shrink-0 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copy
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-sand-200 pt-4">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Join Partner's Household Code</label>
+          <div class="flex items-center gap-2">
+            <input id="join-room-input" type="text" placeholder="e.g. HOME-8492" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            <button id="join-room-btn" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-xl shrink-0 transition">
+              Switch
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Both devices using the same code see real-time updates immediately.</p>
+        </div>
+
+        <div class="border-t border-sand-200 pt-4 flex items-center justify-between">
+          <div>
+            <p class="text-sm font-medium text-slate-800">I am using this device as:</p>
+            <p class="text-xs text-slate-500">Sets your default quick-add owner</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-sand-100 p-1 border border-sand-200">
+            <button type="button" data-identity="Me" class="identity-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Me</button>
+            <button type="button" data-identity="Husband" class="identity-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Husband</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meal Slot Modal -->
+  <div id="meal-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-sand-200 animate-fade-slide">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span id="meal-modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage-100 text-sage-800 mb-1">Monday • Dinner</span>
+          <h3 class="font-display font-bold text-lg text-slate-900">Plan Meal</h3>
+        </div>
+        <button id="close-meal-modal" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="meal-form" class="space-y-4">
+        <input type="hidden" id="meal-day" />
+        <input type="hidden" id="meal-slot" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Meal / Dish Name</label>
+          <input id="meal-title" type="text" required placeholder="e.g. Lemon Herb Salmon & Roasted Veggies" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Who's Cooking / Handling?</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="meal-cook" value="Me" class="peer sr-only" checked />
+              <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold peer-checked:bg-sage-600 peer-checked:text-white peer-checked:border-sage-600 transition">Me</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="meal-cook" value="Husband" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold peer-checked:bg-sage-600 peer-checked:text-white peer-checked:border-sage-600 transition">Husband</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="meal-cook" value="Together" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold peer-checked:bg-sage-600 peer-checked:text-white peer-checked:border-sage-600 transition">Together</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="meal-cook" value="Takeout" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">Takeout</div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Ingredients Needed (comma or line separated)</label>
+          <textarea id="meal-ingredients" rows="3" placeholder="e.g. Salmon fillets, Asparagus, Lemons, Olive oil, Garlic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button type="button" id="clear-meal-btn" class="px-3.5 py-2.5 text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-medium transition">Clear Slot</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="send-meal-groceries-modal-btn" class="px-3.5 py-2.5 bg-sand-100 hover:bg-sand-200 text-slate-800 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+              <i data-lucide="shopping-cart" class="w-4 h-4 text-sage-700"></i> + Groceries
+            </button>
+            <button type="submit" class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-sm font-semibold shadow-sm transition">Save Meal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Home Project Modal -->
+  <div id="project-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-sand-200 animate-fade-slide max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="project-modal-title" class="font-display font-bold text-lg text-slate-900">Home Project</h3>
+        <button id="close-project-modal" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="project-form" class="space-y-4">
+        <input type="hidden" id="project-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Project Title</label>
+          <input id="project-title" type="text" required placeholder="e.g. Repaint Guest Bedroom & Install Shelving" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Room / Area</label>
+            <select id="project-room" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Kitchen">Kitchen</option>
+              <option value="Living Room">Living Room</option>
+              <option value="Bedroom">Bedroom</option>
+              <option value="Bathroom">Bathroom</option>
+              <option value="Yard / Exterior">Yard / Exterior</option>
+              <option value="Garage / Utility">Garage / Utility</option>
+              <option value="Whole Home">Whole Home</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Stage</label>
+            <select id="project-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Ideas / Wishlist">Ideas / Wishlist</option>
+              <option value="Planning & Quotes">Planning & Quotes</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Est. Budget ($)</label>
+            <input id="project-budget" type="number" min="0" step="10" placeholder="250" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+            <select id="project-priority" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Lead Owner</label>
+            <select id="project-assignee" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Both">Both</option>
+              <option value="Me">Me</option>
+              <option value="Husband">Husband</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Checklist Steps / Materials (one per line)</label>
+          <textarea id="project-subtasks" rows="4" placeholder="Measure wall width&#10;Buy primer and eggshell paint&#10;Patch nail holes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="delete-project-btn" class="hidden px-3.5 py-2.5 text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-medium transition">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancel-project-btn" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl text-sm font-medium transition">Cancel</button>
+            <button type="submit" class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-sm font-semibold shadow-sm transition">Save Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-sand-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Live Sync Badge -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="home" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display font-bold text-lg sm:text-xl text-slate-900 tracking-tight">HomeSync</h1>
+              <button id="open-sync-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-700 border border-sage-200 hover:bg-sage-100 transition" title="Manage Shared Room">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="room-code-label" class="font-mono">Connecting...</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 hidden sm:block">Shared household planner for You & Husband</p>
+          </div>
+        </div>
+
+        <!-- Global Assignee Filter & Desktop Navigation -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="inline-flex items-center bg-sand-100 p-1 rounded-xl border border-sand-200" role="group" aria-label="Filter by partner">
+            <button type="button" data-filter="All" class="partner-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">All</button>
+            <button type="button" data-filter="Me" class="partner-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Me</button>
+            <button type="button" data-filter="Husband" class="partner-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Husband</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Summary Stats Bar -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-3.5">
+        <button data-jump-tab="chores" class="stat-card text-left p-3 rounded-xl bg-sand-50 hover:bg-sage-50/70 border border-sand-200 transition flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Tasks Due Today</p>
+            <p id="stat-tasks-due" class="font-display font-bold text-xl text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+        </button>
+
+        <button data-jump-tab="bills" class="stat-card text-left p-3 rounded-xl bg-sand-50 hover:bg-amber-50/60 border border-sand-200 transition flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Unpaid / Upcoming Bills</p>
+            <p id="stat-bills-due" class="font-display font-bold text-xl text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+        </button>
+
+        <button data-jump-tab="groceries" class="stat-card text-left p-3 rounded-xl bg-sand-50 hover:bg-emerald-50/60 border border-sand-200 transition flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Groceries Needed</p>
+            <p id="stat-groceries-needed" class="font-display font-bold text-xl text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+        </button>
+
+        <button data-jump-tab="projects" class="stat-card text-left p-3 rounded-xl bg-sand-50 hover:bg-sky-50/60 border border-sand-200 transition flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Home Projects</p>
+            <p id="stat-active-projects" class="font-display font-bold text-xl text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+            <i data-lucide="hammer" class="w-5 h-5"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- Desktop Horizontal Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 mt-3.5 pt-2 border-t border-sand-100" aria-label="Primary sections">
+        <button data-tab="chores" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 bg-sage-600 text-white shadow-sm transition">
+          <i data-lucide="list-checks" class="w-4 h-4"></i> Chores & Tasks
+        </button>
+        <button data-tab="meals" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition">
+          <i data-lucide="utensils" class="w-4 h-4"></i> Weekly Meal Plan
+        </button>
+        <button data-tab="groceries" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i> Groceries & Lists
+        </button>
+        <button data-tab="projects" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition">
+          <i data-lucide="wrench" class="w-4 h-4"></i> Home Improvement
+        </button>
+        <button data-tab="miniplanners" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition">
+          <i data-lucide="calendar-heart" class="w-4 h-4"></i> Mini Planners
+        </button>
+        <button data-tab="bills" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i> Bills & Due Dates
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ==================== TAB 1: CHORES & RECURRING TASKS ==================== -->
+    <section id="tab-chores" class="tab-panel space-y-5 animate-fade-slide">
+      <!-- Quick Add Chore Card -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sand-200 shadow-sm">
+        <h2 class="font-display font-bold text-base text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-sage-600"></i> Add Household Task or Recurring Chore
+        </h2>
+        <form id="chore-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="chore-title" type="text" required placeholder="e.g. Empty dishwasher, Vacuum living room, Take out recycling..." class="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <select id="chore-assignee" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="Me">Me</option>
+            <option value="Husband">Husband</option>
+            <option value="Both">Both</option>
+          </select>
+          <select id="chore-frequency" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="Daily">Daily</option>
+            <option value="Weekly" selected>Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="One-time">One-time</option>
+          </select>
+          <input id="chore-due" type="date" required class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <button type="submit" class="sm:col-span-1 px-4 py-2.5 bg-sage-600 hover:bg-sage-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1">
+            <i data-lucide="plus" class="w-4 h-4"></i> <span class="sm:hidden">Add Task</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Status Sub-Filters -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex bg-white p-1 rounded-xl border border-sand-200 shadow-sm">
+          <button data-chore-status="today" class="chore-status-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sage-600 text-white transition">Due Today & Overdue</button>
+          <button data-chore-status="upcoming" class="chore-status-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Upcoming</button>
+          <button data-chore-status="completed" class="chore-status-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Completed</button>
+        </div>
+        <p class="text-xs text-slate-500">Tip: Checking off a recurring chore automatically schedules its next due date.</p>
+      </div>
+
+      <!-- Chore List Container -->
+      <div id="chores-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: WEEKLY MEAL PLANNER ==================== -->
+    <section id="tab-meals" class="tab-panel hidden space-y-4 animate-fade-slide">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-sand-200 shadow-sm">
+        <div>
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Weekly Meal Plan (Mon – Sun)</h2>
+          <p class="text-xs text-slate-500">Tap any slot to assign a cook and ingredients, or send ingredients straight to your grocery list.</p>
+        </div>
+        <button id="send-all-week-groceries-btn" class="px-4 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i> Send All Week's Ingredients to Groceries
+        </button>
+      </div>
+
+      <!-- 7-Day Responsive Grid -->
+      <div id="meals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: GROCERY & SHOPPING LISTS ==================== -->
+    <section id="tab-groceries" class="tab-panel hidden space-y-4 animate-fade-slide">
+      <!-- Sub-tabs & Bulk Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex bg-white p-1 rounded-xl border border-sand-200 shadow-sm">
+          <button data-list-type="Groceries" class="shopping-type-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sage-600 text-white transition flex items-center gap-1.5">
+            <i data-lucide="apple" class="w-4 h-4"></i> Groceries
+          </button>
+          <button data-list-type="Household & Hardware" class="shopping-type-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <i data-lucide="package" class="w-4 h-4"></i> Household & Hardware
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="uncheck-all-items-btn" class="px-3 py-2 bg-white hover:bg-sand-100 text-slate-700 border border-sand-200 rounded-xl text-xs font-semibold transition">
+            Uncheck All (Reuse Staples)
+          </button>
+          <button id="clear-checked-items-btn" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition">
+            Clear Checked
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Add Shopping Item -->
+      <div class="bg-white rounded-2xl p-4 border border-sand-200 shadow-sm">
+        <form id="shopping-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="shop-name" type="text" required placeholder="Item name (e.g. Organic Whole Milk, AA Batteries)..." class="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <input id="shop-qty" type="text" placeholder="Qty (e.g. 2 gal)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <select id="shop-category" class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500"></select>
+          <input id="shop-store" type="text" placeholder="Store tag (e.g. Trader Joe's)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <button type="submit" class="sm:col-span-1 px-4 py-2.5 bg-sage-600 hover:bg-sage-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1">
+            <i data-lucide="plus" class="w-4 h-4"></i> <span class="sm:hidden">Add Item</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Categorized Shopping List -->
+      <div id="shopping-categories-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: HOME IMPROVEMENT & MAINTENANCE ==================== -->
+    <section id="tab-projects" class="tab-panel hidden space-y-4 animate-fade-slide">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-sand-200 shadow-sm">
+        <div>
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Home Improvement & Maintenance</h2>
+          <p class="text-xs text-slate-500">Track repairs, renovation ideas, budgets, and materials together.</p>
+        </div>
+        <button id="open-new-project-btn" class="px-4 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> New Home Project
+        </button>
+      </div>
+
+      <!-- Kanban Columns -->
+      <div id="projects-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4.5: MINI PLANNERS & KEY DATES CALENDAR ==================== -->
+    <section id="tab-miniplanners" class="tab-panel hidden space-y-5 animate-fade-slide">
+      <!-- Top Control Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-sand-200 shadow-sm">
+        <div>
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Mini Planners & Key Dates</h2>
+          <p class="text-xs text-slate-500">Track milestones, dated to-dos, and notes for school entries, festivals, and special events.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-sand-100 p-1 rounded-xl border border-sand-200">
+            <button type="button" data-mp-view="planners" class="mp-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Planners
+            </button>
+            <button type="button" data-mp-view="calendar" class="mp-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> Key Dates Calendar
+            </button>
+          </div>
+          <button type="button" id="open-new-mp-btn" class="px-3.5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Mini Planner
+          </button>
+        </div>
+      </div>
+
+      <!-- Mini Planners Overview Cards -->
+      <div id="mp-cards-view" class="space-y-5">
+        <div id="mp-overview-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <!-- Active Mini Planner Detail Workspace -->
+        <div id="mp-detail-container" class="hidden bg-white rounded-2xl border border-sand-200 shadow-sm overflow-hidden"></div>
+      </div>
+
+      <!-- Integrated Key Dates Calendar View -->
+      <div id="mp-calendar-view" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sand-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button type="button" id="cal-prev-btn" class="p-2 rounded-xl border border-sand-200 hover:bg-sand-100 text-slate-700 transition" aria-label="Previous month">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <h3 id="cal-month-label" class="font-display font-bold text-base sm:text-lg text-slate-900 min-w-[160px] text-center">Month Year</h3>
+              <button type="button" id="cal-next-btn" class="p-2 rounded-xl border border-sand-200 hover:bg-sand-100 text-slate-700 transition" aria-label="Next month">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <button type="button" id="cal-today-btn" class="px-3 py-1.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-xs font-semibold text-slate-700 transition ml-1">Today</button>
+            </div>
+            <!-- Color-coded Planner Filter Pills -->
+            <div id="cal-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+
+          <!-- Calendar Days Grid -->
+          <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Selected Date Details Drawer -->
+        <div id="cal-selected-details" class="bg-white rounded-2xl p-4 sm:p-5 border border-sand-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h4 id="cal-selected-title" class="font-display font-bold text-sm sm:text-base text-slate-900">Select a date on the calendar</h4>
+          </div>
+          <div id="cal-selected-list" class="space-y-2 text-sm text-slate-500">Tap any highlighted date to view its mini planner to-dos, owners, and notes.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: BILLS, APPOINTMENTS & DUE DATES ==================== -->
+    <section id="tab-bills" class="tab-panel hidden space-y-5 animate-fade-slide">
+      <!-- Quick Add Bill / Deadline -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sand-200 shadow-sm">
+        <h2 class="font-display font-bold text-base text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-4 h-4 text-sage-600"></i> Add Bill, Appointment, or Renewal
+        </h2>
+        <form id="bill-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="bill-title" type="text" required placeholder="e.g. Electric Bill, Dentist Visit, Car Registration..." class="sm:col-span-3 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <input id="bill-due" type="date" required class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <input id="bill-amount" type="number" step="0.01" min="0" placeholder="$ Amount (opt)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          <select id="bill-category" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="Bill">Bill</option>
+            <option value="Appointment">Appointment</option>
+            <option value="Subscription">Subscription</option>
+            <option value="Renewal">Renewal</option>
+          </select>
+          <select id="bill-recurrence" class="sm:col-span-1 px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500" title="Recurrence">
+            <option value="Monthly">Monthly</option>
+            <option value="Yearly">Yearly</option>
+            <option value="One-time">Once</option>
+          </select>
+          <div class="sm:col-span-2 flex items-center gap-2">
+            <select id="bill-owner" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Both">Both</option>
+              <option value="Me">Me</option>
+              <option value="Husband">Husband</option>
+            </select>
+            <label class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 shrink-0 cursor-pointer select-none" title="Auto-paid">
+              <input id="bill-autopay" type="checkbox" class="rounded text-sage-600 focus:ring-sage-500" /> Auto
+            </label>
+          </div>
+          <div class="sm:col-span-12 flex justify-end">
+            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Due Date
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Chronological Bills List -->
+      <div id="bills-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-sand-200 z-30 px-1 py-1.5 shadow-lg" aria-label="Mobile navigation">
+    <div class="grid grid-cols-6 gap-0.5">
+      <button data-tab="chores" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sage-700 bg-sage-50 font-semibold transition">
+        <i data-lucide="list-checks" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Chores</span>
+      </button>
+      <button data-tab="meals" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="utensils" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Meals</span>
+      </button>
+      <button data-tab="groceries" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Shop</span>
+      </button>
+      <button data-tab="projects" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="wrench" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Home</span>
+      </button>
+      <button data-tab="miniplanners" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Planners</span>
+      </button>
+      <button data-tab="bills" class="mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span class="text-[9px] mt-0.5">Bills</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- New Mini Planner Modal -->
+  <div id="mp-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-sand-200 animate-fade-slide">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-slate-900">New Mini Planner</h3>
+        <button type="button" id="close-mp-modal" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="mp-create-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Planner / Event Name</label>
+          <input id="mp-new-title" type="text" required placeholder="e.g. Family Vacation, Birthday Party..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Event Date (opt)</label>
+            <input id="mp-new-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Color Accent</label>
+            <select id="mp-new-color" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="indigo">Indigo (Blue)</option>
+              <option value="rose">Rose (Pink)</option>
+              <option value="amber">Amber (Gold)</option>
+              <option value="emerald">Emerald (Green)</option>
+              <option value="violet">Violet (Purple)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">General Notes</label>
+          <textarea id="mp-new-notes" rows="2" placeholder="Contacts, links, or reminders..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-mp-modal" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl text-sm font-medium transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-sm font-semibold shadow-sm transition">Create Planner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. CONFIGURATION & STATE ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'homesync-couple-hub';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    // Parse URL hash or query for shared room code so sharing a link works seamlessly
+    function getInitialRoomCode() {
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      if (urlRoom && urlRoom.trim()) return urlRoom.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      return 'HOME-' + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    const state = {
+      user: null,
+      roomCode: getInitialRoomCode(),
+      myIdentity: 'Me', // "Me" or "Husband"
+      partnerFilter: 'All', // "All", "Me", "Husband"
+      activeTab: 'chores',
+      choreStatusFilter: 'today', // "today", "upcoming", "completed"
+      shoppingListType: 'Groceries', // "Groceries" or "Household & Hardware"
+      chores: [],
+      meals: {}, // keyed by "Monday_Dinner" -> { id, day, slot, title, cook, ingredients }
+      shopping: [],
+      projects: [],
+      miniPlanners: [],
+      selectedMiniPlannerId: 'arjun-school',
+      mpView: 'planners', // 'planners' or 'calendar'
+      calMonth: new Date().getMonth(),
+      calYear: new Date().getFullYear(),
+      calFilter: 'all',
+      calSelectedDate: null,
+      bills: [],
+      unsubscribers: [],
+      seededRooms: new Set()
+    };
+
+    const MP_COLORS = {
+      indigo: { bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-800', badge: 'bg-indigo-100 text-indigo-800', bar: 'bg-indigo-600', dot: 'bg-indigo-500', pill: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+      rose:   { bg: 'bg-rose-50',   border: 'border-rose-200',   text: 'text-rose-800',   badge: 'bg-rose-100 text-rose-800',   bar: 'bg-rose-500',   dot: 'bg-rose-500',   pill: 'bg-rose-100 text-rose-800 border-rose-200' },
+      amber:  { bg: 'bg-amber-50',  border: 'border-amber-200',  text: 'text-amber-800',  badge: 'bg-amber-100 text-amber-800',  bar: 'bg-amber-500',  dot: 'bg-amber-500',  pill: 'bg-amber-100 text-amber-800 border-amber-200' },
+      emerald:{ bg: 'bg-emerald-50',border: 'border-emerald-200',text: 'text-emerald-800',badge: 'bg-emerald-100 text-emerald-800',bar: 'bg-emerald-600',dot: 'bg-emerald-500',pill: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      violet: { bg: 'bg-violet-50', border: 'border-violet-200', text: 'text-violet-800', badge: 'bg-violet-100 text-violet-800', bar: 'bg-violet-600', dot: 'bg-violet-500', pill: 'bg-violet-100 text-violet-800 border-violet-200' }
+    };
+
+    const DEFAULT_MINI_PLANNERS = [
+      {
+        id: 'arjun-school',
+        title: "Arjun's School Entry",
+        color: 'indigo',
+        eventDate: '2027-01-04',
+        generalNotes: 'Keep copies of MyKid, birth certificate, and immunization card in a dedicated folder.',
+        todos: [
+          { id: 'a1', title: 'Gather birth certificate & immunization records', dueDate: '2026-12-22', owner: 'Me', notes: 'Make 2 photocopies + PDF scan.', isMilestone: false, done: false },
+          { id: 'a2', title: 'Register / confirm school placement', dueDate: '2026-12-26', owner: 'Both', notes: 'Verify class list & fee receipt.', isMilestone: true, done: false },
+          { id: 'a3', title: 'Uniform & school shoes purchase', dueDate: '2026-12-28', owner: 'Husband', notes: 'Label shirts, shorts, socks, and shoes.', isMilestone: false, done: false },
+          { id: 'a4', title: 'Books & stationery list', dueDate: '2026-12-30', owner: 'Me', notes: 'Check school bookshop hours.', isMilestone: false, done: false },
+          { id: 'a5', title: 'Orientation day / first day prep', dueDate: '2027-01-04', owner: 'Both', notes: 'Pack water bottle, spare clothes, snack.', isMilestone: true, done: false },
+          { id: 'a6', title: 'Transport / pickup schedule confirmation', dueDate: '2027-01-02', owner: 'Husband', notes: 'Confirm driver contact & gate number.', isMilestone: false, done: false }
+        ]
+      },
+      {
+        id: 'tara-school',
+        title: "Tara's School Entry",
+        color: 'rose',
+        eventDate: '2027-01-04',
+        generalNotes: 'Check uniform sizes and label all personal items before orientation.',
+        todos: [
+          { id: 't1', title: 'Gather birth certificate & immunization records', dueDate: '2026-12-22', owner: 'Me', notes: 'Include emergency contact form.', isMilestone: false, done: false },
+          { id: 't2', title: 'Register / confirm school placement', dueDate: '2026-12-26', owner: 'Both', notes: 'Save confirmation email & receipt.', isMilestone: true, done: false },
+          { id: 't3', title: 'Uniform & school shoes purchase', dueDate: '2026-12-29', owner: 'Me', notes: 'Buy extra pair of white socks.', isMilestone: false, done: false },
+          { id: 't4', title: 'Books & stationery list', dueDate: '2026-12-30', owner: 'Husband', notes: 'Label pencils, crayons, and lunchbox.', isMilestone: false, done: false },
+          { id: 't5', title: 'Orientation day / first day prep', dueDate: '2027-01-04', owner: 'Both', notes: 'Lay out bag & uniform the night before.', isMilestone: true, done: false },
+          { id: 't6', title: 'Transport / pickup schedule confirmation', dueDate: '2027-01-02', owner: 'Husband', notes: 'Coordinate morning drop-off with Arjun.', isMilestone: false, done: false }
+        ]
+      },
+      {
+        id: 'thaipusam',
+        title: 'Thaipusam',
+        color: 'amber',
+        eventDate: '2027-01-22',
+        generalNotes: 'Confirm family temple plans early and stock up on fresh flowers and offering items.',
+        todos: [
+          { id: 'th1', title: 'Plan prayer / offering items & paal kudam prep', dueDate: '2027-01-17', owner: 'Me', notes: 'Check milk pot, coconuts, fruits, flowers, and camphor.', isMilestone: false, done: false },
+          { id: 'th2', title: 'Grocery list for festive cooking', dueDate: '2027-01-19', owner: 'Both', notes: 'Add spices, rice, dal, and sweets to Groceries tab.', isMilestone: false, done: false },
+          { id: 'th3', title: 'Confirm temple visit timing & parking / transport', dueDate: '2027-01-20', owner: 'Husband', notes: 'Check Batu Caves / local temple crowd timing.', isMilestone: true, done: false },
+          { id: 'th4', title: 'Outfit & traditional wear prep', dueDate: '2027-01-21', owner: 'Me', notes: 'Iron outfits for everyone including Arjun & Tara.', isMilestone: false, done: false },
+          { id: 'th5', title: 'Coordinate family gatherings / visits', dueDate: '2027-01-22', owner: 'Both', notes: 'Confirm lunch/dinner timing with relatives.', isMilestone: true, done: false }
+        ]
+      }
+    ];
+
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const MEAL_SLOTS = ['Breakfast', 'Lunch', 'Dinner'];
+    const SHOPPING_CATEGORIES = {
+      'Groceries': ['Produce', 'Dairy & Fridge', 'Meat & Pantry', 'Frozen & Bakery', 'Snacks & Drinks'],
+      'Household & Hardware': ['Cleaning', 'Toiletries', 'Home Improvement', 'Other']
+    };
+    const PROJECT_STAGES = ['Ideas / Wishlist', 'Planning & Quotes', 'In Progress', 'Completed'];
+
+    let db = null;
+    let auth = null;
+
+    // ==================== 2. DATE & UI HELPERS ====================
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysStr(dateStr, days) {
+      const [y, m, d] = (dateStr || todayStr()).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function addMonthsStr(dateStr, months) {
+      const [y, m, d] = (dateStr || todayStr()).split('-').map(Number);
+      const dt = new Date(y, m - 1 + months, d);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return 999;
+      const [y1, m1, d1] = todayStr().split('-').map(Number);
+      const [y2, m2, d2] = dateStr.split('-').map(Number);
+      const t1 = new Date(y1, m1 - 1, d1);
+      const t2 = new Date(y2, m2 - 1, d2);
+      return Math.round((t2 - t1) / 86400000);
+    }
+
+    function formatPrettyDate(dateStr) {
+      if (!dateStr) return '';
+      const today = todayStr();
+      if (dateStr === today) return 'Today';
+      if (dateStr === addDaysStr(today, 1)) return 'Tomorrow';
+      if (dateStr === addDaysStr(today, -1)) return 'Yesterday';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+      toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold pointer-events-auto animate-fade-slide`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2800);
+    }
+
+    // ==================== 3. FIREBASE ROOM HELPERS ====================
+    function roomCollection(name) {
+      return collection(db, 'artifacts', appId, 'rooms', state.roomCode, name);
+    }
+
+    function roomDoc(name, id) {
+      return doc(db, 'artifacts', appId, 'rooms', state.roomCode, name, id);
+    }
+
+    function setSyncIndicator(status, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('room-code-label');
+      if (text) text.textContent = label || state.roomCode;
+      if (!dot) return;
+      if (status === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (status === 'local') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      }
+    }
+
+    function loadLocalDemoData() {
+      const today = todayStr();
+      state.chores = [
+        { id: 'c1', title: 'Empty dishwasher & wipe counters', assignee: 'Me', frequency: 'Daily', dueDate: today, completed: false },
+        { id: 'c2', title: 'Take out trash & recycling', assignee: 'Husband', frequency: 'Weekly', dueDate: today, completed: false },
+        { id: 'c3', title: 'Vacuum living room & hallway', assignee: 'Both', frequency: 'Weekly', dueDate: addDaysStr(today, 2), completed: false }
+      ];
+      state.meals = {
+        'Monday_Dinner': { id: 'Monday_Dinner', day: 'Monday', slot: 'Dinner', title: 'Lemon Herb Chicken & Roasted Broccoli', cook: 'Me', ingredients: 'Chicken breasts, Broccoli crowns, Lemons, Garlic, Olive oil' },
+        'Tuesday_Dinner': { id: 'Tuesday_Dinner', day: 'Tuesday', slot: 'Dinner', title: 'Sheet Pan Fajitas & Avocado', cook: 'Husband', ingredients: 'Bell peppers, Red onion, Tortillas, Avocados, Lime, Salsa' }
+      };
+      state.shopping = [
+        { id: 's1', name: 'Organic Whole Milk', qty: '1 gal', listType: 'Groceries', category: 'Dairy & Fridge', store: 'Costco', checked: false },
+        { id: 's2', name: 'Baby Spinach', qty: '1 tub', listType: 'Groceries', category: 'Produce', store: "Trader Joe's", checked: false }
+      ];
+      state.projects = [
+        {
+          id: 'p1',
+          title: 'Install Entryway Floating Shelves & Hooks',
+          room: 'Living Room',
+          status: 'In Progress',
+          budget: 140,
+          priority: 'High',
+          assignee: 'Husband',
+          subtasks: [
+            { text: 'Locate wall studs and mark level line', done: true },
+            { text: 'Buy heavy-duty drywall anchors & wood stain', done: false }
+          ]
+        }
+      ];
+      state.bills = [
+        { id: 'b1', title: 'Electric & Gas Utility', dueDate: addDaysStr(today, 2), amount: 138.50, category: 'Bill', recurrence: 'Monthly', owner: 'Husband', autopay: false, paid: false }
+      ];
+      state.miniPlanners = JSON.parse(JSON.stringify(DEFAULT_MINI_PLANNERS));
+      setSyncIndicator('local', `${state.roomCode} (Local)`);
+      renderAll();
+    }
+
+    async function seedStarterHouseholdData() {
+      if (!state.user || !db) return;
+      const today = todayStr();
+      const inThreeDays = addDaysStr(today, 3);
+
+      const starterChores = [
+        { title: 'Empty dishwasher & wipe counters', assignee: 'Me', frequency: 'Daily', dueDate: today, completed: false },
+        { title: 'Take out trash & recycling', assignee: 'Husband', frequency: 'Weekly', dueDate: today, completed: false },
+        { title: 'Change HVAC air filter', assignee: 'Husband', frequency: 'Monthly', dueDate: addDaysStr(today, 5), completed: false }
+      ];
+
+      const starterMeals = [
+        { id: 'Monday_Dinner', day: 'Monday', slot: 'Dinner', title: 'Lemon Herb Chicken & Roasted Broccoli', cook: 'Me', ingredients: 'Chicken breasts, Broccoli crowns, Lemons, Garlic, Olive oil' },
+        { id: 'Tuesday_Dinner', day: 'Tuesday', slot: 'Dinner', title: 'Sheet Pan Fajitas & Avocado', cook: 'Husband', ingredients: 'Bell peppers, Red onion, Tortillas, Avocados, Lime, Salsa' },
+        { id: 'Wednesday_Dinner', day: 'Wednesday', slot: 'Dinner', title: 'Creamy Tomato Tortellini Soup', cook: 'Together', ingredients: 'Cheese tortellini, Crushed tomatoes, Baby spinach, Heavy cream, Vegetable broth' },
+        { id: 'Friday_Dinner', day: 'Friday', slot: 'Dinner', title: 'Homemade Pizza Night', cook: 'Together', ingredients: 'Pizza dough, Mozzarella cheese, Marinara sauce, Fresh basil' }
+      ];
+
+      const starterShopping = [
+        { name: 'Honeycrisp Apples', qty: '6', listType: 'Groceries', category: 'Produce', store: "Trader Joe's", checked: false },
+        { name: 'Baby Spinach', qty: '1 tub', listType: 'Groceries', category: 'Produce', store: "Trader Joe's", checked: false },
+        { name: 'Organic Whole Milk', qty: '1 gal', listType: 'Groceries', category: 'Dairy & Fridge', store: 'Costco', checked: false },
+        { name: 'Pasture-Raised Eggs', qty: '1 dozen', listType: 'Groceries', category: 'Dairy & Fridge', store: "Trader Joe's", checked: false },
+        { name: 'Sourdough Bread', qty: '1 loaf', listType: 'Groceries', category: 'Frozen & Bakery', store: 'Bakery', checked: true },
+        { name: 'Dishwasher Pods', qty: '1 box', listType: 'Household & Hardware', category: 'Cleaning', store: 'Target', checked: false },
+        { name: 'Painter’s Tape (1.5 in)', qty: '2 rolls', listType: 'Household & Hardware', category: 'Home Improvement', store: 'Home Depot', checked: false }
+      ];
+
+      const starterProjects = [
+        {
+          title: 'Install Entryway Floating Shelves & Hooks',
+          room: 'Living Room',
+          status: 'In Progress',
+          budget: 140,
+          priority: 'High',
+          assignee: 'Husband',
+          subtasks: [
+            { text: 'Locate wall studs and mark level line', done: true },
+            { text: 'Buy heavy-duty drywall anchors & wood stain', done: false },
+            { text: 'Mount brackets and coat hooks', done: false }
+          ]
+        },
+        {
+          title: 'Organize Pantry with Clear Bins & Labels',
+          room: 'Kitchen',
+          status: 'Planning & Quotes',
+          budget: 85,
+          priority: 'Medium',
+          assignee: 'Me',
+          subtasks: [
+            { text: 'Measure shelf depth and height', done: true },
+            { text: 'Order airtight cereal & grain containers', done: false }
+          ]
+        },
+        {
+          title: 'Build Raised Cedar Herb Garden Box',
+          room: 'Yard / Exterior',
+          status: 'Ideas / Wishlist',
+          budget: 220,
+          priority: 'Low',
+          assignee: 'Both',
+          subtasks: [
+            { text: 'Pick sunny spot near kitchen patio door', done: false },
+            { text: 'Price cedar boards & organic potting mix', done: false }
+          ]
+        }
+      ];
+
+      const starterBills = [
+        { title: 'Electric & Gas Utility', dueDate: inThreeDays, amount: 138.50, category: 'Bill', recurrence: 'Monthly', owner: 'Husband', autopay: false, paid: false },
+        { title: 'Fiber Internet', dueDate: addDaysStr(today, 6), amount: 75.00, category: 'Bill', recurrence: 'Monthly', owner: 'Me', autopay: true, paid: false },
+        { title: 'Dental Cleaning (Both)', dueDate: addDaysStr(today, 11), amount: 0, category: 'Appointment', recurrence: 'One-time', owner: 'Both', autopay: false, paid: false }
+      ];
+
+      try {
+        await Promise.all([
+          ...starterChores.map(c => addDoc(roomCollection('chores'), c)),
+          ...starterMeals.map(m => setDoc(roomDoc('meals', m.id), m)),
+          ...starterShopping.map(s => addDoc(roomCollection('shopping'), s)),
+          ...starterProjects.map(p => addDoc(roomCollection('projects'), p)),
+          ...starterBills.map(b => addDoc(roomCollection('bills'), b))
+        ]);
+      } catch (e) {
+        console.error('Error seeding starter data:', e);
+      }
+    }
+
+    async function seedDefaultMiniPlanners() {
+      if (!state.user || !db) return;
+      try {
+        await Promise.all(
+          DEFAULT_MINI_PLANNERS.map(mp => setDoc(roomDoc('miniPlanners', mp.id), mp))
+        );
+      } catch (e) {
+        console.error('Error seeding mini planners:', e);
+      }
+    }
+
+    function subscribeToRoom(roomCode) {
+      state.unsubscribers.forEach(fn => fn());
+      state.unsubscribers = [];
+      state.roomCode = roomCode;
+      setSyncIndicator('connecting', roomCode);
+
+      if (!db || !state.user) {
+        loadLocalDemoData();
+        return;
+      }
+
+      let initialSnapshotsReceived = 0;
+      const checkAndSeedIfEmpty = () => {
+        initialSnapshotsReceived++;
+        if (initialSnapshotsReceived === 6 && !state.seededRooms.has(roomCode)) {
+          state.seededRooms.add(roomCode);
+          if (
+            state.chores.length === 0 &&
+            Object.keys(state.meals).length === 0 &&
+            state.shopping.length === 0 &&
+            state.projects.length === 0 &&
+            state.bills.length === 0
+          ) {
+            seedStarterHouseholdData();
+          }
+          if (state.miniPlanners.length === 0) {
+            seedDefaultMiniPlanners();
+          }
+        }
+      };
+
+      setSyncIndicator('live', roomCode);
+
+      // 1. Chores Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('chores'), (snap) => {
+          state.chores = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderChores();
+          updateSummaryStats();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Chores snapshot error:', err))
+      );
+
+      // 2. Meals Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('meals'), (snap) => {
+          const map = {};
+          snap.docs.forEach(d => { map[d.id] = { id: d.id, ...d.data() }; });
+          state.meals = map;
+          renderMeals();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Meals snapshot error:', err))
+      );
+
+      // 3. Shopping Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('shopping'), (snap) => {
+          state.shopping = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderShopping();
+          updateSummaryStats();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Shopping snapshot error:', err))
+      );
+
+      // 4. Projects Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('projects'), (snap) => {
+          state.projects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderProjects();
+          updateSummaryStats();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Projects snapshot error:', err))
+      );
+
+      // 5. Bills Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('bills'), (snap) => {
+          state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderBills();
+          updateSummaryStats();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Bills snapshot error:', err))
+      );
+
+      // 6. Mini Planners Listener
+      state.unsubscribers.push(
+        onSnapshot(roomCollection('miniPlanners'), (snap) => {
+          state.miniPlanners = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (state.miniPlanners.length > 0 && !state.miniPlanners.some(p => p.id === state.selectedMiniPlannerId)) {
+            state.selectedMiniPlannerId = state.miniPlanners[0].id;
+          }
+          renderMiniPlanners();
+          checkAndSeedIfEmpty();
+        }, (err) => console.error('Mini planners snapshot error:', err))
+      );
+    }
+
+    async function initFirebase() {
+      if (!firebaseConfig) {
+        loadLocalDemoData();
+        return;
+      }
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            state.user = user;
+            subscribeToRoom(state.roomCode);
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Firebase init failed, falling back to local mode:', err);
+        loadLocalDemoData();
+      }
+    }
+
+    // ==================== 6. FILTER & SUMMARY HELPERS ====================
+    function matchesPartnerFilter(assigneeOrOwner) {
+      if (state.partnerFilter === 'All') return true;
+      if (!assigneeOrOwner) return true;
+      if (assigneeOrOwner === 'Both' || assigneeOrOwner === 'Together') return true;
+      return assigneeOrOwner === state.partnerFilter;
+    }
+
+    function updateSummaryStats() {
+      const today = todayStr();
+      const tasksDue = state.chores.filter(c => !c.completed && c.dueDate <= today && matchesPartnerFilter(c.assignee)).length;
+      const billsDue = state.bills.filter(b => !b.paid && matchesPartnerFilter(b.owner)).length;
+      const groceriesNeeded = state.shopping.filter(s => !s.checked && s.listType === 'Groceries').length;
+      const activeProjects = state.projects.filter(p => p.status !== 'Completed' && matchesPartnerFilter(p.assignee)).length;
+
+      document.getElementById('stat-tasks-due').textContent = tasksDue;
+      document.getElementById('stat-bills-due').textContent = billsDue;
+      document.getElementById('stat-groceries-needed').textContent = groceriesNeeded;
+      document.getElementById('stat-active-projects').textContent = activeProjects;
+    }
+
+    function assigneeBadgeHtml(person) {
+      const styles = {
+        'Me': 'bg-sage-100 text-sage-800 border-sage-200',
+        'Husband': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Both': 'bg-violet-100 text-violet-800 border-violet-200',
+        'Together': 'bg-violet-100 text-violet-800 border-violet-200',
+        'Takeout': 'bg-amber-100 text-amber-800 border-amber-200'
+      };
+      const cls = styles[person] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}">${escapeHtml(person)}</span>`;
+    }
+
+    // ==================== 7. TAB 1: CHORES & RECURRING TASKS ====================
+    function renderChores() {
+      const container = document.getElementById('chores-list');
+      const today = todayStr();
+
+      let filtered = state.chores.filter(c => matchesPartnerFilter(c.assignee));
+      if (state.choreStatusFilter === 'today') {
+        filtered = filtered.filter(c => !c.completed && c.dueDate <= today);
+      } else if (state.choreStatusFilter === 'upcoming') {
+        filtered = filtered.filter(c => !c.completed && c.dueDate > today);
+      } else {
+        filtered = filtered.filter(c => c.completed);
+      }
+
+      filtered.sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+
+      if (filtered.length === 0) {
+        const emptyMsgs = {
+          today: 'All caught up for today! Enjoy your evening together.',
+          upcoming: 'No upcoming tasks scheduled yet.',
+          completed: 'No completed tasks yet.'
+        };
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-sand-200">
+            <p class="text-sm font-medium text-slate-600">${emptyMsgs[state.choreStatusFilter]}</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(chore => {
+        const isOverdue = !chore.completed && chore.dueDate < today;
+        const dueLabel = formatPrettyDate(chore.dueDate);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border ${isOverdue ? 'border-rose-200 bg-rose-50/30' : 'border-sand-200'} shadow-sm flex items-center justify-between gap-3 transition hover:border-sage-300">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <button type="button" data-toggle-chore="${chore.id}" class="w-6 h-6 rounded-lg border-2 ${chore.completed ? 'bg-sage-600 border-sage-600 text-white' : 'border-slate-300 hover:border-sage-500'} flex items-center justify-center shrink-0 transition" aria-label="Toggle task completion">
+                ${chore.completed ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+              </button>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold ${chore.completed ? 'line-through text-slate-400' : 'text-slate-900'} truncate">${escapeHtml(chore.title)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  ${assigneeBadgeHtml(chore.assignee)}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-sand-100 text-slate-700">
+                    <i data-lucide="repeat" class="w-3 h-3"></i> ${escapeHtml(chore.frequency)}
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">
+                    ${isOverdue ? 'Overdue • ' : ''}${escapeHtml(dueLabel)}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button type="button" data-delete-chore="${chore.id}" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 shrink-0 transition" title="Delete task">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    async function handleToggleChore(id) {
+      const chore = state.chores.find(c => c.id === id);
+      if (!chore) return;
+
+      if (!chore.completed && chore.frequency && chore.frequency !== 'One-time') {
+        let nextDate = todayStr();
+        if (chore.frequency === 'Daily') nextDate = addDaysStr(chore.dueDate || todayStr(), 1);
+        else if (chore.frequency === 'Weekly') nextDate = addDaysStr(chore.dueDate || todayStr(), 7);
+        else if (chore.frequency === 'Monthly') nextDate = addMonthsStr(chore.dueDate || todayStr(), 1);
+
+        if (state.user && db) {
+          await updateDoc(roomDoc('chores', id), { dueDate: nextDate });
+        } else {
+          chore.dueDate = nextDate;
+          renderChores();
+          updateSummaryStats();
+        }
+        showToast(`Done! Next due: ${formatPrettyDate(nextDate)}`);
+      } else {
+        const nextCompleted = !chore.completed;
+        if (state.user && db) {
+          await updateDoc(roomDoc('chores', id), { completed: nextCompleted });
+        } else {
+          chore.completed = nextCompleted;
+          renderChores();
+          updateSummaryStats();
+        }
+        showToast(nextCompleted ? 'Task completed!' : 'Task reopened');
+      }
+    }
+
+    // ==================== 8. TAB 2: WEEKLY MEAL PLANNER ====================
+    function renderMeals() {
+      const grid = document.getElementById('meals-grid');
+      grid.innerHTML = DAYS.map(day => {
+        const slotsHtml = MEAL_SLOTS.map(slot => {
+          const key = `${day}_${slot}`;
+          const meal = state.meals[key];
+          if (!meal || !meal.title) {
+            return `
+              <button type="button" data-edit-meal="${key}" data-day="${day}" data-slot="${slot}" class="w-full text-left p-2.5 rounded-xl border border-dashed border-sand-300 hover:border-sage-400 hover:bg-sage-50/50 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 group-hover:text-sage-700">${slot}</span>
+                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400 group-hover:text-sage-600"></i>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Plan meal...</p>
+              </button>`;
+          }
+          return `
+            <div class="p-2.5 rounded-xl border border-sand-200 bg-sand-50/60 hover:border-sage-300 transition space-y-1.5">
+              <button type="button" data-edit-meal="${key}" data-day="${day}" data-slot="${slot}" class="w-full text-left">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-sage-700">${slot}</span>
+                  ${assigneeBadgeHtml(meal.cook || 'Together')}
+                </div>
+                <p class="text-xs font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(meal.title)}</p>
+              </button>
+              ${meal.ingredients ? `
+                <button type="button" data-send-meal-groceries="${key}" class="w-full py-1 px-2 rounded-lg bg-white hover:bg-sage-50 border border-sand-200 text-[10px] font-semibold text-sage-700 flex items-center justify-center gap-1 transition">
+                  <i data-lucide="shopping-cart" class="w-3 h-3"></i> + Groceries
+                </button>` : ''}
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl p-3 border border-sand-200 shadow-sm flex flex-col gap-2">
+            <h3 class="font-display font-bold text-sm text-slate-900 px-1 pb-1.5 border-b border-sand-100">${day}</h3>
+            <div class="flex flex-col gap-2">${slotsHtml}</div>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==================== 11.5 MINI PLANNERS & KEY DATES CALENDAR ====================
+    function getNextUpcomingTodoDate(mp) {
+      const pending = (mp.todos || [])
+        .filter(t => !t.done && t.dueDate)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      return pending.length > 0 ? pending[0].dueDate : (mp.eventDate || '');
+    }
+
+    function renderMiniPlanners() {
+      const cardsView = document.getElementById('mp-cards-view');
+      const calView = document.getElementById('mp-calendar-view');
+
+      document.querySelectorAll('.mp-view-btn').forEach(btn => {
+        const active = btn.dataset.mpView === state.mpView;
+        btn.className = active
+          ? 'mp-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5'
+          : 'mp-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+      });
+
+      if (state.mpView === 'calendar') {
+        cardsView.classList.add('hidden');
+        calView.classList.remove('hidden');
+        renderKeyDatesCalendar();
+        return;
+      }
+
+      cardsView.classList.remove('hidden');
+      calView.classList.add('hidden');
+
+      const grid = document.getElementById('mp-overview-grid');
+      if (state.miniPlanners.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center border border-sand-200 text-sm text-slate-500">No mini planners yet. Click <strong>Add Mini Planner</strong> to create one.</div>`;
+        document.getElementById('mp-detail-container').classList.add('hidden');
+        return;
+      }
+
+      grid.innerHTML = state.miniPlanners.map(mp => {
+        const c = MP_COLORS[mp.color] || MP_COLORS.indigo;
+        const todos = Array.isArray(mp.todos) ? mp.todos : [];
+        const doneCount = todos.filter(t => t.done).length;
+        const pct = todos.length > 0 ? Math.round((doneCount / todos.length) * 100) : 0;
+        const nextDate = getNextUpcomingTodoDate(mp);
+        const isSelected = mp.id === state.selectedMiniPlannerId;
+
+        return `
+          <button type="button" data-select-mp="${mp.id}" class="text-left rounded-2xl p-4 border-2 ${isSelected ? `${c.border} ${c.bg} shadow-md` : 'border-sand-200 bg-white hover:border-slate-300 shadow-sm'} transition flex flex-col justify-between gap-3">
+            <div class="w-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${c.text}">
+                  <span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span> Mini Planner
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${c.badge}">${doneCount}/${todos.length} done</span>
+              </div>
+              <h3 class="font-display font-bold text-base text-slate-900 mt-1.5">${escapeHtml(mp.title)}</h3>
+              ${nextDate ? `<p class="text-xs text-slate-600 mt-0.5 flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Next due: <strong>${escapeHtml(formatPrettyDate(nextDate))}</strong></p>` : ''}
+            </div>
+            <div class="w-full space-y-1">
+              <div class="w-full h-2 rounded-full bg-white/80 border border-slate-200/70 overflow-hidden">
+                <div class="h-full ${c.bar} transition-all" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                <span>${pct}% complete</span>
+                <span class="${c.text} font-semibold">${isSelected ? 'Open below' : 'Open planner →'}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+
+      renderSelectedMiniPlannerDetail();
+      lucide.createIcons();
+    }
+
+    function renderSelectedMiniPlannerDetail() {
+      const container = document.getElementById('mp-detail-container');
+      const mp = state.miniPlanners.find(p => p.id === state.selectedMiniPlannerId);
+      if (!mp) {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+
+      const c = MP_COLORS[mp.color] || MP_COLORS.indigo;
+      const todos = (mp.todos || [])
+        .filter(t => matchesPartnerFilter(t.owner))
+        .sort((a, b) => {
+          if (Boolean(a.done) !== Boolean(b.done)) return Number(a.done) - Number(b.done);
+          return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+        });
+
+      const todosHtml = todos.length === 0
+        ? `<div class="p-6 text-center text-sm text-slate-500 bg-sand-50 rounded-xl border border-dashed border-sand-300">No tasks match your current filter. Add a task above!</div>`
+        : todos.map(t => `
+            <div class="rounded-xl p-3.5 border ${t.isMilestone ? `${c.border} ${c.bg}/50` : 'border-sand-200 bg-white'} space-y-2 transition">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-3 flex-1 min-w-0">
+                  <button type="button" data-mp-toggle-todo="${t.id}" class="mt-0.5 w-5 h-5 rounded-md border-2 ${t.done ? 'bg-sage-600 border-sage-600 text-white' : 'border-slate-300 hover:border-sage-500'} flex items-center justify-center shrink-0 transition">
+                    ${t.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <p class="text-sm font-semibold ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</p>
+                      ${t.isMilestone ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${c.badge}">Key Date</span>` : ''}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                      ${assigneeBadgeHtml(t.owner || 'Both')}
+                      ${t.dueDate ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sand-100 text-slate-700"><i data-lucide="calendar" class="w-3 h-3"></i> ${escapeHtml(formatPrettyDate(t.dueDate))} (${escapeHtml(t.dueDate)})</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-mp-toggle-milestone="${t.id}" class="p-1.5 rounded-lg ${t.isMilestone ? c.text + ' ' + c.bg : 'text-slate-400 hover:bg-sand-100'} transition" title="Toggle Key Date / Milestone">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" data-mp-delete-todo="${t.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete to-do">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <!-- Inline Editable Task Note -->
+              <div class="pl-8">
+                <input type="text" data-mp-note-input="${t.id}" value="${escapeHtml(t.notes || '')}" placeholder="Add note (contact, items, reminder)..." class="w-full px-3 py-1.5 rounded-lg bg-sand-50 border border-sand-200 text-xs text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-500" />
+              </div>
+            </div>`).join('');
+
+      container.innerHTML = `
+        <div class="${c.bg} border-b ${c.border} p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full ${c.dot}"></span>
+              <h3 class="font-display font-bold text-lg text-slate-900">${escapeHtml(mp.title)}</h3>
+            </div>
+            ${mp.eventDate ? `<p class="text-xs text-slate-600 mt-1">Target Event Date: <strong>${escapeHtml(mp.eventDate)}</strong> (${escapeHtml(formatPrettyDate(mp.eventDate))})</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="mp-jump-cal-btn" class="px-3 py-1.5 rounded-xl bg-white border ${c.border} text-xs font-semibold ${c.text} hover:opacity-90 flex items-center gap-1.5 transition">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> View on Calendar
+            </button>
+            <button type="button" data-delete-mp="${mp.id}" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+              Delete Planner
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-5">
+          <!-- Add New To-Do inside Mini Planner -->
+          <form id="mp-add-todo-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-sand-50 p-3.5 rounded-xl border border-sand-200">
+            <input id="mp-todo-title" type="text" required placeholder="Add to-do item (e.g. Confirm uniform pickup)..." class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            <input id="mp-todo-date" type="date" value="${mp.eventDate || todayStr()}" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            <select id="mp-todo-owner" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-500">
+              <option value="Both">Both</option>
+              <option value="Me">Me</option>
+              <option value="Husband">Husband</option>
+            </select>
+            <input id="mp-todo-notes" type="text" placeholder="Notes (opt)..." class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            <button type="submit" class="sm:col-span-1 px-3 py-2 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <!-- To-Do List -->
+          <div class="space-y-2.5">
+            ${todosHtml}
+          </div>
+
+          <!-- General Planner Notes -->
+          <div class="pt-3 border-t border-sand-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-600">General Planner Notes & Contacts</label>
+              <button type="button" id="mp-save-general-notes-btn" class="px-3 py-1 rounded-lg bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold transition">Save Notes</button>
+            </div>
+            <textarea id="mp-general-notes-textarea" rows="3" placeholder="Freeform notes, school/vendor phone numbers, reminders..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500">${escapeHtml(mp.generalNotes || '')}</textarea>
+          </div>
+        </div>`;
+
+      lucide.createIcons();
+    }
+
+    async function saveMiniPlannerUpdate(mp) {
+      if (state.user && db) {
+        await setDoc(roomDoc('miniPlanners', mp.id), mp);
+      } else {
+        renderMiniPlanners();
+      }
+    }
+
+    function getAllCalendarEvents() {
+      const events = [];
+      state.miniPlanners.forEach(mp => {
+        if (state.calFilter !== 'all' && state.calFilter !== mp.id) return;
+        const c = MP_COLORS[mp.color] || MP_COLORS.indigo;
+        if (mp.eventDate) {
+          events.push({
+            date: mp.eventDate,
+            title: `${mp.title} (Event Day)`,
+            plannerId: mp.id,
+            plannerTitle: mp.title,
+            owner: 'Both',
+            notes: mp.generalNotes || '',
+            done: false,
+            isEventDay: true,
+            color: c
+          });
+        }
+        (mp.todos || []).forEach(t => {
+          if (!t.dueDate) return;
+          events.push({
+            date: t.dueDate,
+            title: t.title,
+            plannerId: mp.id,
+            plannerTitle: mp.title,
+            owner: t.owner || 'Both',
+            notes: t.notes || '',
+            done: Boolean(t.done),
+            isMilestone: Boolean(t.isMilestone),
+            color: c
+          });
+        });
+      });
+      return events;
+    }
+
+    function renderKeyDatesCalendar() {
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      document.getElementById('cal-month-label').textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+
+      // Filter pills
+      const pillsEl = document.getElementById('cal-filter-pills');
+      pillsEl.innerHTML = `
+        <button type="button" data-cal-filter="all" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${state.calFilter === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-sand-200 hover:bg-sand-50'}">All Planners</button>
+        ${state.miniPlanners.map(mp => {
+          const c = MP_COLORS[mp.color] || MP_COLORS.indigo;
+          const active = state.calFilter === mp.id;
+          return `<button type="button" data-cal-filter="${mp.id}" class="px-2.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition ${active ? `${c.pill} ring-2 ring-offset-1 ring-slate-300` : 'bg-white text-slate-600 border-sand-200 hover:bg-sand-50'}">
+            <span class="w-2 h-2 rounded-full ${c.dot}"></span>${escapeHtml(mp.title)}
+          </button>`;
+        }).join('')}`;
+
+      const events = getAllCalendarEvents();
+      const eventsByDate = {};
+      events.forEach(ev => {
+        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+        eventsByDate[ev.date].push(ev);
+      });
+
+      const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+      const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+      const today = todayStr();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="min-h-[68px] sm:min-h-[86px] rounded-xl bg-sand-50/50 border border-transparent"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayEvents = eventsByDate[dateStr] || [];
+        const isToday = dateStr === today;
+        const isSelected = dateStr === state.calSelectedDate;
+
+        const pills = dayEvents.slice(0, 2).map(ev => `
+          <div class="truncate px-1.5 py-0.5 rounded text-[10px] font-semibold border ${ev.color.pill} ${ev.done ? 'line-through opacity-60' : ''}">
+            ${escapeHtml(ev.title)}
+          </div>`).join('');
+        const more = dayEvents.length > 2 ? `<div class="text-[10px] font-semibold text-slate-500 px-1">+${dayEvents.length - 2} more</div>` : '';
+
+        html += `
+          <button type="button" data-cal-date="${dateStr}" class="min-h-[68px] sm:min-h-[86px] p-1.5 rounded-xl border text-left flex flex-col gap-1 transition ${isSelected ? 'border-sage-600 bg-sage-50 ring-2 ring-sage-200' : isToday ? 'border-amber-400 bg-amber-50/40' : 'border-sand-200 bg-white hover:border-slate-300'}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-bold ${isToday ? 'text-amber-700' : 'text-slate-700'}">${d}</span>
+              ${dayEvents.length > 0 ? `<span class="flex gap-0.5">${dayEvents.slice(0, 3).map(e => `<span class="w-1.5 h-1.5 rounded-full ${e.color.dot}"></span>`).join('')}</span>` : ''}
+            </div>
+            <div class="hidden sm:flex flex-col gap-0.5 w-full overflow-hidden">
+              ${pills}${more}
+            </div>
+          </button>`;
+      }
+
+      document.getElementById('cal-grid').innerHTML = html;
+      renderSelectedCalendarDateDetails(eventsByDate);
+      lucide.createIcons();
+    }
+
+    function renderSelectedCalendarDateDetails(eventsByDate) {
+      const titleEl = document.getElementById('cal-selected-title');
+      const listEl = document.getElementById('cal-selected-list');
+      if (!state.calSelectedDate) {
+        titleEl.textContent = 'Select a date on the calendar';
+        listEl.innerHTML = 'Tap any highlighted date to view its mini planner to-dos, owners, and notes.';
+        return;
+      }
+
+      const dayEvents = eventsByDate[state.calSelectedDate] || [];
+      titleEl.textContent = `Key Dates for ${state.calSelectedDate} (${formatPrettyDate(state.calSelectedDate)})`;
+
+      if (dayEvents.length === 0) {
+        listEl.innerHTML = '<p class="text-sm text-slate-500">No mini planner tasks or milestones on this date.</p>';
+        return;
+      }
+
+      listEl.innerHTML = dayEvents.map(ev => `
+        <div class="p-3 rounded-xl border ${ev.color.border} ${ev.color.bg} flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${ev.color.badge}">${escapeHtml(ev.plannerTitle)}</span>
+              ${assigneeBadgeHtml(ev.owner)}
+            </div>
+            <p class="text-sm font-bold text-slate-900 ${ev.done ? 'line-through opacity-60' : ''}">${escapeHtml(ev.title)}</p>
+            ${ev.notes ? `<p class="text-xs text-slate-700">${escapeHtml(ev.notes)}</p>` : ''}
+          </div>
+          <button type="button" data-jump-mp="${ev.plannerId}" class="px-3 py-1.5 rounded-lg bg-white border ${ev.color.border} text-xs font-semibold ${ev.color.text} hover:opacity-90 shrink-0">Open Planner</button>
+        </div>`).join('');
+    }
+
+    async function sendIngredientsToGroceries(ingredientsText, mealLabel) {
+      const items = ingredientsText
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (items.length === 0) {
+        showToast('No ingredients listed for this meal', 'error');
+        return;
+      }
+
+      const existingNames = new Set(
+        state.shopping.filter(s => !s.checked).map(s => s.name.toLowerCase())
+      );
+
+      let addedCount = 0;
+      for (const itemName of items) {
+        if (!existingNames.has(itemName.toLowerCase())) {
+          const payload = {
+            name: itemName,
+            qty: '',
+            listType: 'Groceries',
+            category: 'Meat & Pantry',
+            store: mealLabel ? `Meal: ${mealLabel}` : '',
+            checked: false
+          };
+          if (state.user && db) {
+            await addDoc(roomCollection('shopping'), payload);
+          } else {
+            state.shopping.push({ id: 's-' + Date.now() + Math.random(), ...payload });
+          }
+          addedCount++;
+        }
+      }
+
+      if (!db) renderShopping();
+      showToast(addedCount > 0 ? `Added ${addedCount} ingredient(s) to Groceries!` : 'All ingredients already on your list');
+    }
+
+    // ==================== 9. TAB 3: GROCERY & SHOPPING LISTS ====================
+    function populateShoppingCategorySelect() {
+      const sel = document.getElementById('shop-category');
+      const cats = SHOPPING_CATEGORIES[state.shoppingListType] || [];
+      sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    }
+
+    function renderShopping() {
+      const container = document.getElementById('shopping-categories-container');
+      const categories = SHOPPING_CATEGORIES[state.shoppingListType] || [];
+      const itemsForType = state.shopping.filter(i => i.listType === state.shoppingListType);
+
+      container.innerHTML = categories.map(cat => {
+        const catItems = itemsForType
+          .filter(i => i.category === cat)
+          .sort((a, b) => Number(a.checked) - Number(b.checked));
+
+        const rowsHtml = catItems.length === 0
+          ? `<p class="text-xs text-slate-400 py-3 text-center">No items in ${escapeHtml(cat)}</p>`
+          : catItems.map(item => `
+              <div class="flex items-center justify-between gap-2 py-2 px-2.5 rounded-xl hover:bg-sand-50 transition group">
+                <button type="button" data-toggle-shop="${item.id}" class="flex items-center gap-3 flex-1 text-left min-w-0">
+                  <span class="w-5 h-5 rounded-md border-2 ${item.checked ? 'bg-sage-600 border-sage-600 text-white' : 'border-slate-300'} flex items-center justify-center shrink-0 transition">
+                    ${item.checked ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <span class="text-sm font-medium ${item.checked ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(item.name)}</span>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                      ${item.qty ? `<span class="text-[11px] font-semibold text-sage-700 bg-sage-50 px-1.5 py-0.2 rounded">${escapeHtml(item.qty)}</span>` : ''}
+                      ${item.store ? `<span class="text-[11px] text-slate-500 bg-sand-100 px-1.5 py-0.2 rounded">${escapeHtml(item.store)}</span>` : ''}
+                    </div>
+                  </div>
+                </button>
+                <button type="button" data-delete-shop="${item.id}" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Remove item">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>`).join('');
+
+        const uncheckedCount = catItems.filter(i => !i.checked).length;
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-sand-200 shadow-sm">
+            <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-sand-100">
+              <h3 class="font-display font-bold text-sm text-slate-900">${escapeHtml(cat)}</h3>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-sand-100 text-slate-700">${uncheckedCount}</span>
+            </div>
+            <div class="divide-y divide-sand-100">
+              ${rowsHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==================== 10. TAB 4: HOME IMPROVEMENT & MAINTENANCE ====================
+    function renderProjects() {
+      const board = document.getElementById('projects-board');
+      const filtered = state.projects.filter(p => matchesPartnerFilter(p.assignee));
+
+      const priorityColors = {
+        'High': 'bg-rose-100 text-rose-800',
+        'Medium': 'bg-amber-100 text-amber-800',
+        'Low': 'bg-slate-100 text-slate-700'
+      };
+
+      board.innerHTML = PROJECT_STAGES.map(stage => {
+        const stageProjects = filtered.filter(p => p.status === stage);
+        const cardsHtml = stageProjects.length === 0
+          ? `<div class="p-5 rounded-xl border border-dashed border-sand-300 text-center text-xs text-slate-400">No projects in ${escapeHtml(stage)}</div>`
+          : stageProjects.map(proj => {
+              const subtasks = Array.isArray(proj.subtasks) ? proj.subtasks : [];
+              const doneSub = subtasks.filter(s => s.done).length;
+              const subtasksHtml = subtasks.map((st, idx) => `
+                <button type="button" data-toggle-subtask="${proj.id}" data-sub-idx="${idx}" class="w-full flex items-start gap-2 text-left text-xs py-1 hover:text-sage-700 transition">
+                  <span class="w-4 h-4 mt-0.5 rounded border ${st.done ? 'bg-sage-600 border-sage-600 text-white' : 'border-slate-300'} flex items-center justify-center shrink-0">
+                    ${st.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                  </span>
+                  <span class="${st.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(st.text)}</span>
+                </button>`).join('');
+
+              return `
+                <div class="bg-white rounded-2xl p-4 border border-sand-200 shadow-sm space-y-3 hover:border-sage-300 transition">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sand-100 text-slate-700">${escapeHtml(proj.room || 'Home')}</span>
+                    <div class="flex items-center gap-1">
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${priorityColors[proj.priority] || priorityColors.Medium}">${escapeHtml(proj.priority || 'Medium')}</span>
+                      <button type="button" data-edit-project="${proj.id}" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-sand-100" title="Edit project">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 class="font-display font-bold text-sm text-slate-900 leading-snug">${escapeHtml(proj.title)}</h4>
+                    <div class="flex items-center gap-2 mt-1.5">
+                      ${assigneeBadgeHtml(proj.assignee || 'Both')}
+                      ${proj.budget ? `<span class="text-xs font-semibold text-slate-600">$${Number(proj.budget).toLocaleString()} est.</span>` : ''}
+                    </div>
+                  </div>
+
+                  ${subtasks.length > 0 ? `
+                    <div class="pt-2 border-t border-sand-100">
+                      <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+                        <span>Checklist & Materials</span>
+                        <span>${doneSub}/${subtasks.length}</span>
+                      </div>
+                      <div class="space-y-0.5">${subtasksHtml}</div>
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+
+        return `
+          <div class="bg-sand-100/70 rounded-2xl p-3 border border-sand-200 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-700">${escapeHtml(stage)}</h3>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-sand-200">${stageProjects.length}</span>
+            </div>
+            <div class="space-y-3">
+              ${cardsHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==================== 11. TAB 5: BILLS, APPOINTMENTS & DUE DATES ====================
+    function renderBills() {
+      const list = document.getElementById('bills-list');
+      const filtered = state.bills
+        .filter(b => matchesPartnerFilter(b.owner))
+        .sort((a, b) => {
+          if (Boolean(a.paid) !== Boolean(b.paid)) return Number(a.paid) - Number(b.paid);
+          return (a.dueDate || '').localeCompare(b.dueDate || '');
+        });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-sand-200">
+            <p class="text-sm font-medium text-slate-600">No bills, appointments, or renewals tracked yet.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(bill => {
+        const diff = daysUntil(bill.dueDate);
+        const isOverdue = !bill.paid && diff < 0;
+        const isDueSoon = !bill.paid && diff >= 0 && diff <= 3;
+
+        let cardBorder = 'border-sand-200 bg-white';
+        let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">Due ${escapeHtml(formatPrettyDate(bill.dueDate))}</span>`;
+
+        if (bill.paid) {
+          cardBorder = 'border-sand-200 bg-white opacity-70';
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800">Paid / Done</span>`;
+        } else if (isOverdue) {
+          cardBorder = 'border-rose-300 bg-rose-50/40';
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">Overdue (${escapeHtml(formatPrettyDate(bill.dueDate))})</span>`;
+        } else if (isDueSoon) {
+          cardBorder = 'border-amber-300 bg-amber-50/40';
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">Due Soon • ${escapeHtml(formatPrettyDate(bill.dueDate))}</span>`;
+        }
+
+        return `
+          <div class="rounded-2xl p-4 border ${cardBorder} shadow-sm flex flex-wrap items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <button type="button" data-toggle-bill="${bill.id}" class="w-6 h-6 rounded-lg border-2 ${bill.paid ? 'bg-sage-600 border-sage-600 text-white' : 'border-slate-300 hover:border-sage-500'} flex items-center justify-center shrink-0 transition" aria-label="Mark paid or completed">
+                ${bill.paid ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+              </button>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="text-sm font-bold ${bill.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(bill.title)}</p>
+                  ${bill.autopay ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">Autopay</span>' : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  ${statusBadge}
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-sand-100 text-slate-700">${escapeHtml(bill.category || 'Bill')}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-sand-100 text-slate-600">${escapeHtml(bill.recurrence || 'One-time')}</span>
+                  ${assigneeBadgeHtml(bill.owner || 'Both')}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 ml-auto">
+              ${Number(bill.amount) > 0 ? `<span class="font-display font-bold text-base text-slate-900">$${Number(bill.amount).toFixed(2)}</span>` : ''}
+              <button type="button" data-delete-bill="${bill.id}" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition" title="Delete entry">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    async function handleToggleBill(id) {
+      const bill = state.bills.find(b => b.id === id);
+      if (!bill) return;
+
+      if (!bill.paid && (bill.recurrence === 'Monthly' || bill.recurrence === 'Yearly')) {
+        const nextDate = bill.recurrence === 'Monthly'
+          ? addMonthsStr(bill.dueDate, 1)
+          : addMonthsStr(bill.dueDate, 12);
+
+        if (state.user && db) {
+          await updateDoc(roomDoc('bills', id), { dueDate: nextDate });
+        } else {
+          bill.dueDate = nextDate;
+          renderBills();
+        }
+        showToast(`Marked paid! Next due date: ${formatPrettyDate(nextDate)}`);
+      } else {
+        const nextPaid = !bill.paid;
+        if (state.user && db) {
+          await updateDoc(roomDoc('bills', id), { paid: nextPaid });
+        } else {
+          bill.paid = nextPaid;
+          renderBills();
+        }
+        showToast(nextPaid ? 'Marked paid / done!' : 'Reopened item');
+      }
+    }
+
+    // ==================== 12. NAVIGATION & EVENT WIRING ====================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const activePanel = document.getElementById(`tab-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      // Desktop tabs
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const isSelected = btn.dataset.tab === tabName;
+        btn.className = isSelected
+          ? 'nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 bg-sage-600 text-white shadow-sm transition'
+          : 'nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-sand-100 transition';
+      });
+
+      // Mobile bottom tabs
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        const isSelected = btn.dataset.tab === tabName;
+        btn.className = isSelected
+          ? 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sage-700 bg-sage-50 font-semibold transition'
+          : 'mobile-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition';
+      });
+    }
+
+    function applyDefaultIdentityToForms() {
+      const choreSel = document.getElementById('chore-assignee');
+      const billSel = document.getElementById('bill-owner');
+      if (choreSel) choreSel.value = state.myIdentity;
+      if (billSel) billSel.value = state.myIdentity;
+
+      document.querySelectorAll('.identity-btn').forEach(btn => {
+        const active = btn.dataset.identity === state.myIdentity;
+        btn.className = active
+          ? 'identity-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-600 text-white shadow-sm transition'
+          : 'identity-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    function renderAll() {
+      renderChores();
+      renderMeals();
+      populateShoppingCategorySelect();
+      renderShopping();
+      renderProjects();
+      renderMiniPlanners();
+      renderBills();
+      updateSummaryStats();
+      lucide.createIcons();
+    }
+
+    function wireEventListeners() {
+      // Set default dates on forms
+      document.getElementById('chore-due').value = todayStr();
+      document.getElementById('bill-due').value = addDaysStr(todayStr(), 3);
+      populateShoppingCategorySelect();
+      applyDefaultIdentityToForms();
+
+      // Tab navigation (desktop + mobile + summary stat cards)
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('[data-jump-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
+      });
+
+      // Partner filter ("All", "Me", "Husband")
+      document.querySelectorAll('.partner-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.partnerFilter = btn.dataset.filter;
+          document.querySelectorAll('.partner-filter-btn').forEach(b => {
+            const active = b.dataset.filter === state.partnerFilter;
+            b.className = active
+              ? 'partner-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+              : 'partner-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          });
+          renderChores();
+          renderProjects();
+          renderMiniPlanners();
+          renderBills();
+          updateSummaryStats();
+        });
+      });
+
+      // Sync Room Modal Controls
+      const syncModal = document.getElementById('sync-modal');
+      document.getElementById('open-sync-btn').addEventListener('click', () => {
+        document.getElementById('current-room-display').value = state.roomCode;
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      });
+      document.getElementById('close-sync-modal').addEventListener('click', () => {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      });
+      document.getElementById('copy-room-btn').addEventListener('click', () => {
+        const input = document.getElementById('current-room-display');
+        input.select();
+        document.execCommand('copy');
+        showToast('Household code copied! Send it to your husband.');
+      });
+      document.getElementById('join-room-btn').addEventListener('click', () => {
+        const raw = document.getElementById('join-room-input').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (!raw) return;
+        subscribeToRoom(raw);
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+        showToast(`Switched to household room ${raw}`);
+      });
+      document.querySelectorAll('.identity-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.myIdentity = btn.dataset.identity;
+          applyDefaultIdentityToForms();
+          showToast(`Default owner set to "${state.myIdentity}"`);
+        });
+      });
+
+      // Chore Form & Filters
+      document.getElementById('chore-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('chore-title').value.trim();
+        if (!title) return;
+        const payload = {
+          title,
+          assignee: document.getElementById('chore-assignee').value,
+          frequency: document.getElementById('chore-frequency').value,
+          dueDate: document.getElementById('chore-due').value || todayStr(),
+          completed: false
+        };
+        document.getElementById('chore-title').value = '';
+        if (state.user && db) {
+          await addDoc(roomCollection('chores'), payload);
+        } else {
+          state.chores.push({ id: 'c-' + Date.now(), ...payload });
+          renderChores();
+          updateSummaryStats();
+        }
+        showToast('Task added');
+      });
+
+      document.querySelectorAll('.chore-status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.choreStatusFilter = btn.dataset.choreStatus;
+          document.querySelectorAll('.chore-status-btn').forEach(b => {
+            const active = b.dataset.choreStatus === state.choreStatusFilter;
+            b.className = active
+              ? 'chore-status-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sage-600 text-white transition'
+              : 'chore-status-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          });
+          renderChores();
+        });
+      });
+
+      document.getElementById('chores-list').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-chore]');
+        if (toggleBtn) return handleToggleChore(toggleBtn.dataset.toggleChore);
+
+        const delBtn = e.target.closest('[data-delete-chore]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteChore;
+          if (state.user && db) {
+            await deleteDoc(roomDoc('chores', id));
+          } else {
+            state.chores = state.chores.filter(c => c.id !== id);
+            renderChores();
+            updateSummaryStats();
+          }
+          showToast('Task deleted');
+        }
+      });
+
+      // Meals Grid & Modal
+      const mealModal = document.getElementById('meal-modal');
+      document.getElementById('meals-grid').addEventListener('click', async (e) => {
+        const sendBtn = e.target.closest('[data-send-meal-groceries]');
+        if (sendBtn) {
+          const meal = state.meals[sendBtn.dataset.sendMealGroceries];
+          if (meal && meal.ingredients) {
+            await sendIngredientsToGroceries(meal.ingredients, meal.title);
+          }
+          return;
+        }
+
+        const editEl = e.target.closest('[data-edit-meal]');
+        if (editEl) {
+          const day = editEl.dataset.day;
+          const slot = editEl.dataset.slot;
+          const key = `${day}_${slot}`;
+          const existing = state.meals[key] || {};
+          document.getElementById('meal-day').value = day;
+          document.getElementById('meal-slot').value = slot;
+          document.getElementById('meal-modal-badge').textContent = `${day} • ${slot}`;
+          document.getElementById('meal-title').value = existing.title || '';
+          document.getElementById('meal-ingredients').value = existing.ingredients || '';
+          const cookVal = existing.cook || state.myIdentity;
+          document.querySelectorAll('input[name="meal-cook"]').forEach(r => {
+            r.checked = r.value === cookVal;
+          });
+          mealModal.classList.remove('hidden');
+          mealModal.classList.add('flex');
+        }
+      });
+
+      document.getElementById('close-meal-modal').addEventListener('click', () => {
+        mealModal.classList.add('hidden');
+        mealModal.classList.remove('flex');
+      });
+
+      document.getElementById('meal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const day = document.getElementById('meal-day').value;
+        const slot = document.getElementById('meal-slot').value;
+        const key = `${day}_${slot}`;
+        const cookRadio = document.querySelector('input[name="meal-cook"]:checked');
+        const payload = {
+          id: key,
+          day,
+          slot,
+          title: document.getElementById('meal-title').value.trim(),
+          cook: cookRadio ? cookRadio.value : 'Together',
+          ingredients: document.getElementById('meal-ingredients').value.trim()
+        };
+        if (state.user && db) {
+          await setDoc(roomDoc('meals', key), payload);
+        } else {
+          state.meals[key] = payload;
+          renderMeals();
+        }
+        mealModal.classList.add('hidden');
+        mealModal.classList.remove('flex');
+        showToast('Meal saved!');
+      });
+
+      document.getElementById('clear-meal-btn').addEventListener('click', async () => {
+        const day = document.getElementById('meal-day').value;
+        const slot = document.getElementById('meal-slot').value;
+        const key = `${day}_${slot}`;
+        if (state.user && db) {
+          await deleteDoc(roomDoc('meals', key));
+        } else {
+          delete state.meals[key];
+          renderMeals();
+        }
+        mealModal.classList.add('hidden');
+        mealModal.classList.remove('flex');
+        showToast('Meal slot cleared');
+      });
+
+      document.getElementById('send-meal-groceries-modal-btn').addEventListener('click', async () => {
+        const title = document.getElementById('meal-title').value.trim();
+        const ingredients = document.getElementById('meal-ingredients').value.trim();
+        await sendIngredientsToGroceries(ingredients, title);
+      });
+
+      document.getElementById('send-all-week-groceries-btn').addEventListener('click', async () => {
+        const allIngredients = Object.values(state.meals)
+          .map(m => m.ingredients)
+          .filter(Boolean)
+          .join(', ');
+        await sendIngredientsToGroceries(allIngredients, 'Weekly Plan');
+      });
+
+      // Shopping Sub-tabs, Quick Add, Check/Uncheck/Clear
+      document.querySelectorAll('.shopping-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.shoppingListType = btn.dataset.listType;
+          document.querySelectorAll('.shopping-type-btn').forEach(b => {
+            const active = b.dataset.listType === state.shoppingListType;
+            b.className = active
+              ? 'shopping-type-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sage-600 text-white transition flex items-center gap-1.5'
+              : 'shopping-type-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+          });
+          populateShoppingCategorySelect();
+          renderShopping();
+        });
+      });
+
+      document.getElementById('shopping-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('shop-name').value.trim();
+        if (!name) return;
+        const payload = {
+          name,
+          qty: document.getElementById('shop-qty').value.trim(),
+          listType: state.shoppingListType,
+          category: document.getElementById('shop-category').value,
+          store: document.getElementById('shop-store').value.trim(),
+          checked: false
+        };
+        document.getElementById('shop-name').value = '';
+        document.getElementById('shop-qty').value = '';
+        if (state.user && db) {
+          await addDoc(roomCollection('shopping'), payload);
+        } else {
+          state.shopping.push({ id: 's-' + Date.now(), ...payload });
+          renderShopping();
+          updateSummaryStats();
+        }
+        showToast(`Added "${name}"`);
+      });
+
+      document.getElementById('shopping-categories-container').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-shop]');
+        if (toggleBtn) {
+          const id = toggleBtn.dataset.toggleShop;
+          const item = state.shopping.find(i => i.id === id);
+          if (!item) return;
+          if (state.user && db) {
+            await updateDoc(roomDoc('shopping', id), { checked: !item.checked });
+          } else {
+            item.checked = !item.checked;
+            renderShopping();
+            updateSummaryStats();
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-shop]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteShop;
+          if (state.user && db) {
+            await deleteDoc(roomDoc('shopping', id));
+          } else {
+            state.shopping = state.shopping.filter(i => i.id !== id);
+            renderShopping();
+            updateSummaryStats();
+          }
+        }
+      });
+
+      document.getElementById('clear-checked-items-btn').addEventListener('click', async () => {
+        const checkedItems = state.shopping.filter(i => i.listType === state.shoppingListType && i.checked);
+        if (checkedItems.length === 0) {
+          showToast('No checked items to clear', 'error');
+          return;
+        }
+        if (state.user && db) {
+          await Promise.all(checkedItems.map(i => deleteDoc(roomDoc('shopping', i.id))));
+        } else {
+          state.shopping = state.shopping.filter(i => !(i.listType === state.shoppingListType && i.checked));
+          renderShopping();
+          updateSummaryStats();
+        }
+        showToast(`Cleared ${checkedItems.length} checked item(s)`);
+      });
+
+      document.getElementById('uncheck-all-items-btn').addEventListener('click', async () => {
+        const checkedItems = state.shopping.filter(i => i.listType === state.shoppingListType && i.checked);
+        if (checkedItems.length === 0) {
+          showToast('All items are already unchecked', 'error');
+          return;
+        }
+        if (state.user && db) {
+          await Promise.all(checkedItems.map(i => updateDoc(roomDoc('shopping', i.id), { checked: false })));
+        } else {
+          checkedItems.forEach(i => { i.checked = false; });
+          renderShopping();
+          updateSummaryStats();
+        }
+        showToast('Reset all items for your next shopping trip!');
+      });
+
+      // Home Improvement Projects Modal & Subtasks
+      const projectModal = document.getElementById('project-modal');
+      function openProjectModal(proj = null) {
+        document.getElementById('project-id').value = proj ? proj.id : '';
+        document.getElementById('project-modal-title').textContent = proj ? 'Edit Home Project' : 'New Home Project';
+        document.getElementById('project-title').value = proj ? proj.title : '';
+        document.getElementById('project-room').value = proj ? (proj.room || 'Kitchen') : 'Kitchen';
+        document.getElementById('project-status').value = proj ? (proj.status || 'Ideas / Wishlist') : 'Ideas / Wishlist';
+        document.getElementById('project-budget').value = proj && proj.budget ? proj.budget : '';
+        document.getElementById('project-priority').value = proj ? (proj.priority || 'Medium') : 'Medium';
+        document.getElementById('project-assignee').value = proj ? (proj.assignee || 'Both') : 'Both';
+        const lines = proj && Array.isArray(proj.subtasks) ? proj.subtasks.map(s => s.text).join('\n') : '';
+        document.getElementById('project-subtasks').value = lines;
+
+        const delBtn = document.getElementById('delete-project-btn');
+        if (proj) delBtn.classList.remove('hidden');
+        else delBtn.classList.add('hidden');
+
+        projectModal.classList.remove('hidden');
+        projectModal.classList.add('flex');
+      }
+
+      document.getElementById('open-new-project-btn').addEventListener('click', () => openProjectModal(null));
+      document.getElementById('close-project-modal').addEventListener('click', () => {
+        projectModal.classList.add('hidden');
+        projectModal.classList.remove('flex');
+      });
+      document.getElementById('cancel-project-btn').addEventListener('click', () => {
+        projectModal.classList.add('hidden');
+        projectModal.classList.remove('flex');
+      });
+
+      document.getElementById('project-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('project-id').value;
+        const existingProj = existingId ? state.projects.find(p => p.id === existingId) : null;
+        const existingSubMap = new Map();
+        if (existingProj && Array.isArray(existingProj.subtasks)) {
+          existingProj.subtasks.forEach(s => existingSubMap.set(s.text, s.done));
+        }
+
+        const rawLines = document.getElementById('project-subtasks').value
+          .split('\n')
+          .map(l => l.trim())
+          .filter(Boolean);
+
+        const subtasks = rawLines.map(text => ({
+          text,
+          done: existingSubMap.has(text) ? existingSubMap.get(text) : false
+        }));
+
+        const payload = {
+          title: document.getElementById('project-title').value.trim(),
+          room: document.getElementById('project-room').value,
+          status: document.getElementById('project-status').value,
+          budget: Number(document.getElementById('project-budget').value) || 0,
+          priority: document.getElementById('project-priority').value,
+          assignee: document.getElementById('project-assignee').value,
+          subtasks
+        };
+
+        if (state.user && db) {
+          if (existingId) await updateDoc(roomDoc('projects', existingId), payload);
+          else await addDoc(roomCollection('projects'), payload);
+        } else {
+          if (existingId) Object.assign(existingProj, payload);
+          else state.projects.push({ id: 'p-' + Date.now(), ...payload });
+          renderProjects();
+          updateSummaryStats();
+        }
+
+        projectModal.classList.add('hidden');
+        projectModal.classList.remove('flex');
+        showToast(existingId ? 'Project updated!' : 'Project created!');
+      });
+
+      document.getElementById('delete-project-btn').addEventListener('click', async () => {
+        const id = document.getElementById('project-id').value;
+        if (!id) return;
+        if (state.user && db) {
+          await deleteDoc(roomDoc('projects', id));
+        } else {
+          state.projects = state.projects.filter(p => p.id !== id);
+          renderProjects();
+          updateSummaryStats();
+        }
+        projectModal.classList.add('hidden');
+        projectModal.classList.remove('flex');
+        showToast('Project deleted');
+      });
+
+      document.getElementById('projects-board').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit-project]');
+        if (editBtn) {
+          const proj = state.projects.find(p => p.id === editBtn.dataset.editProject);
+          if (proj) openProjectModal(proj);
+          return;
+        }
+
+        const subBtn = e.target.closest('[data-toggle-subtask]');
+        if (subBtn) {
+          const proj = state.projects.find(p => p.id === subBtn.dataset.toggleSubtask);
+          const idx = Number(subBtn.dataset.subIdx);
+          if (!proj || !Array.isArray(proj.subtasks) || !proj.subtasks[idx]) return;
+          const updatedSubtasks = proj.subtasks.map((s, i) => i === idx ? { ...s, done: !s.done } : s);
+          if (state.user && db) {
+            await updateDoc(roomDoc('projects', proj.id), { subtasks: updatedSubtasks });
+          } else {
+            proj.subtasks = updatedSubtasks;
+            renderProjects();
+          }
+        }
+      });
+
+      // Bills Form & List Actions
+      document.getElementById('bill-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('bill-title').value.trim();
+        if (!title) return;
+        const payload = {
+          title,
+          dueDate: document.getElementById('bill-due').value || todayStr(),
+          amount: Number(document.getElementById('bill-amount').value) || 0,
+          category: document.getElementById('bill-category').value,
+          recurrence: document.getElementById('bill-recurrence').value,
+          owner: document.getElementById('bill-owner').value,
+          autopay: document.getElementById('bill-autopay').checked,
+          paid: false
+        };
+        document.getElementById('bill-title').value = '';
+        document.getElementById('bill-amount').value = '';
+        document.getElementById('bill-autopay').checked = false;
+
+        if (state.user && db) {
+          await addDoc(roomCollection('bills'), payload);
+        } else {
+          state.bills.push({ id: 'b-' + Date.now(), ...payload });
+          renderBills();
+          updateSummaryStats();
+        }
+        showToast('Due date added!');
+      });
+
+      document.getElementById('bills-list').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-bill]');
+        if (toggleBtn) return handleToggleBill(toggleBtn.dataset.toggleBill);
+
+        const delBtn = e.target.closest('[data-delete-bill]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteBill;
+          if (state.user && db) {
+            await deleteDoc(roomDoc('bills', id));
+          } else {
+            state.bills = state.bills.filter(b => b.id !== id);
+            renderBills();
+            updateSummaryStats();
+          }
+          showToast('Entry removed');
+      });
+
+      // Mini Planners & Key Dates Calendar Events
+      document.querySelectorAll('.mp-view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mpView = btn.dataset.mpView;
+          renderMiniPlanners();
+        });
+      });
+
+      const mpModal = document.getElementById('mp-modal');
+      document.getElementById('open-new-mp-btn').addEventListener('click', () => {
+        mpModal.classList.remove('hidden');
+        mpModal.classList.add('flex');
+      });
+      document.getElementById('close-mp-modal').addEventListener('click', () => {
+        mpModal.classList.add('hidden');
+        mpModal.classList.remove('flex');
+      });
+      document.getElementById('cancel-mp-modal').addEventListener('click', () => {
+        mpModal.classList.add('hidden');
+        mpModal.classList.remove('flex');
+      });
+
+      document.getElementById('mp-create-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('mp-new-title').value.trim();
+        if (!title) return;
+        const id = 'mp-' + Date.now();
+        const newMp = {
+          id,
+          title,
+          color: document.getElementById('mp-new-color').value,
+          eventDate: document.getElementById('mp-new-date').value || '',
+          generalNotes: document.getElementById('mp-new-notes').value.trim(),
+          todos: []
+        };
+        if (state.user && db) {
+          await setDoc(roomDoc('miniPlanners', id), newMp);
+        } else {
+          state.miniPlanners.push(newMp);
+        }
+        state.selectedMiniPlannerId = id;
+        state.mpView = 'planners';
+        e.target.reset();
+        mpModal.classList.add('hidden');
+        mpModal.classList.remove('flex');
+        renderMiniPlanners();
+        showToast(`Created "${title}" planner!`);
+      });
+
+      document.getElementById('mp-overview-grid').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-select-mp]');
+        if (!card) return;
+        state.selectedMiniPlannerId = card.dataset.selectMp;
+        renderMiniPlanners();
+      });
+
+      const mpDetail = document.getElementById('mp-detail-container');
+      mpDetail.addEventListener('click', async (e) => {
+        const mp = state.miniPlanners.find(p => p.id === state.selectedMiniPlannerId);
+        if (!mp) return;
+
+        if (e.target.closest('#mp-jump-cal-btn')) {
+          state.calFilter = mp.id;
+          state.mpView = 'calendar';
+          if (mp.eventDate) {
+            const [y, m] = mp.eventDate.split('-').map(Number);
+            state.calYear = y;
+            state.calMonth = m - 1;
+            state.calSelectedDate = mp.eventDate;
+          }
+          renderMiniPlanners();
+          return;
+        }
+
+        const delMpBtn = e.target.closest('[data-delete-mp]');
+        if (delMpBtn) {
+          const id = delMpBtn.dataset.deleteMp;
+          if (state.user && db) {
+            await deleteDoc(roomDoc('miniPlanners', id));
+          } else {
+            state.miniPlanners = state.miniPlanners.filter(p => p.id !== id);
+            state.selectedMiniPlannerId = state.miniPlanners[0]?.id || null;
+            renderMiniPlanners();
+          }
+          showToast('Mini planner deleted');
+          return;
+        }
+
+        const toggleBtn = e.target.closest('[data-mp-toggle-todo]');
+        if (toggleBtn) {
+          const tid = toggleBtn.dataset.mpToggleTodo;
+          mp.todos = (mp.todos || []).map(t => t.id === tid ? { ...t, done: !t.done } : t);
+          await saveMiniPlannerUpdate(mp);
+          return;
+        }
+
+        const mileBtn = e.target.closest('[data-mp-toggle-milestone]');
+        if (mileBtn) {
+          const tid = mileBtn.dataset.mpToggleMilestone;
+          mp.todos = (mp.todos || []).map(t => t.id === tid ? { ...t, isMilestone: !t.isMilestone } : t);
+          await saveMiniPlannerUpdate(mp);
+          showToast('Key date highlight updated');
+          return;
+        }
+
+        const delTodoBtn = e.target.closest('[data-mp-delete-todo]');
+        if (delTodoBtn) {
+          const tid = delTodoBtn.dataset.mpDeleteTodo;
+          mp.todos = (mp.todos || []).filter(t => t.id !== tid);
+          await saveMiniPlannerUpdate(mp);
+          showToast('To-do removed');
+          return;
+        }
+
+        if (e.target.closest('#mp-save-general-notes-btn')) {
+          mp.generalNotes = document.getElementById('mp-general-notes-textarea').value;
+          await saveMiniPlannerUpdate(mp);
+          showToast('Planner notes saved!');
+        }
+      });
+
+      mpDetail.addEventListener('change', async (e) => {
+        const noteInput = e.target.closest('[data-mp-note-input]');
+        if (!noteInput) return;
+        const mp = state.miniPlanners.find(p => p.id === state.selectedMiniPlannerId);
+        if (!mp) return;
+        const tid = noteInput.dataset.mpNoteInput;
+        mp.todos = (mp.todos || []).map(t => t.id === tid ? { ...t, notes: noteInput.value } : t);
+        await saveMiniPlannerUpdate(mp);
+        showToast('Task note saved');
+      });
+
+      mpDetail.addEventListener('submit', async (e) => {
+        if (e.target.id !== 'mp-add-todo-form') return;
+        e.preventDefault();
+        const mp = state.miniPlanners.find(p => p.id === state.selectedMiniPlannerId);
+        if (!mp) return;
+        const title = document.getElementById('mp-todo-title').value.trim();
+        if (!title) return;
+        const newTodo = {
+          id: 'td-' + Date.now(),
+          title,
+          dueDate: document.getElementById('mp-todo-date').value || '',
+          owner: document.getElementById('mp-todo-owner').value,
+          notes: document.getElementById('mp-todo-notes').value.trim(),
+          isMilestone: false,
+          done: false
+        };
+        mp.todos = [...(mp.todos || []), newTodo];
+        await saveMiniPlannerUpdate(mp);
+        showToast('To-do added to planner');
+      });
+
+      // Calendar Navigation & Click Handlers
+      document.getElementById('cal-prev-btn').addEventListener('click', () => {
+        state.calMonth--;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+        renderKeyDatesCalendar();
+      });
+      document.getElementById('cal-next-btn').addEventListener('click', () => {
+        state.calMonth++;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+        renderKeyDatesCalendar();
+      });
+      document.getElementById('cal-today-btn').addEventListener('click', () => {
+        const now = new Date();
+        state.calMonth = now.getMonth();
+        state.calYear = now.getFullYear();
+        state.calSelectedDate = todayStr();
+        renderKeyDatesCalendar();
+      });
+      document.getElementById('cal-filter-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cal-filter]');
+        if (!btn) return;
+        state.calFilter = btn.dataset.calFilter;
+        renderKeyDatesCalendar();
+      });
+      document.getElementById('cal-grid').addEventListener('click', (e) => {
+        const cell = e.target.closest('[data-cal-date]');
+        if (!cell) return;
+        state.calSelectedDate = cell.dataset.calDate;
+        renderKeyDatesCalendar();
+      });
+      document.getElementById('cal-selected-list').addEventListener('click', (e) => {
+        const jumpBtn = e.target.closest('[data-jump-mp]');
+        if (!jumpBtn) return;
+        state.selectedMiniPlannerId = jumpBtn.dataset.jumpMp;
+        state.mpView = 'planners';
+        renderMiniPlanners();
+      });
+    }
+
+    // ==================== 13. BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      wireEventListeners();
+      renderAll();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
